@@ -1,14 +1,15 @@
-const prayers = [
-  { name: "Subuh", time: "04.18", icon: "☼" },
-  { name: "Zuhur", time: "11.48", icon: "☀" },
-  { name: "Asar", time: "15.12", icon: "◉" },
-  { name: "Magrib", time: "17.54", icon: "◔", active: true },
-  { name: "Isya", time: "19.08", icon: "☾" },
-];
+import PrayerCountdown from "./countdown";
+import HeroSlider from "./hero-slider";
+import Navigation from "./navigation";
+import BrandMark from "./brand-mark";
+import CalendarRow from "./calendar-row";
+import PrayerSchedule from "./prayer-schedule";
+import GivingPhotoSlider from "./giving-photo-slider";
 
 const services = [
   {
     number: "01",
+    id: "pendidikan",
     icon: "۞",
     title: "Pendidikan Islam",
     description: "Belajar Al-Qur’an, tahsin, dan ilmu agama untuk anak-anak hingga dewasa.",
@@ -17,6 +18,7 @@ const services = [
   },
   {
     number: "02",
+    id: "kajian",
     icon: "♧",
     title: "Kajian & komunitas",
     description: "Ruang bertumbuh bersama lewat kajian rutin, diskusi, dan kegiatan warga.",
@@ -25,6 +27,7 @@ const services = [
   },
   {
     number: "03",
+    id: "sosial",
     icon: "♡",
     title: "Peduli sesama",
     description: "Menyalurkan zakat, infak, dan bantuan bagi tetangga yang membutuhkan.",
@@ -33,6 +36,7 @@ const services = [
   },
   {
     number: "04",
+    id: "fasilitas",
     icon: "⌂",
     title: "Layanan masjid",
     description: "Informasi akad nikah, pemulasaraan jenazah, dan layanan keagamaan lainnya.",
@@ -48,90 +52,45 @@ const values = [
   { icon: "✳", title: "Bermanfaat selamanya", text: "Ikhtiar hari ini menjadi kebaikan untuk generasi yang akan datang." },
 ];
 
-function BrandMark() {
-  return (
-    <a className="brand" href="#beranda" aria-label="Masjid Nurul Iman, beranda">
-      <span className="brand-symbol" aria-hidden="true">
-        <svg viewBox="0 0 48 54" fill="none">
-          <path d="M24 3v47M18 50h12M21 17h6M22 12h4M24 3l-4 8h8L24 3Z" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M6 48c2-11 8-17 18-17s16 6 18 17M11 48c2-7 6-11 13-11s11 4 13 11M20 29l4-8 4 8M8 48h32" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-          <path d="M17 31v-5m14 5v-5" stroke="currentColor" strokeWidth="1.4" />
-        </svg>
-      </span>
-      <span className="brand-type"><strong>MASJID</strong><strong>NURUL IMAN</strong><small>MENYATUKAN DALAM KEBAIKAN</small></span>
-    </a>
-  );
-}
-
 export default function Home() {
   return (
     <main id="beranda">
       <div className="topline">
         <div className="topline-inner">
-          <span><i>✦</i> Waktu salat yang menenangkan</span>
-          <span><i>✦</i> Belajar dan bertumbuh bersama</span>
-          <span><i>✦</i> Berbagi untuk sesama</span>
-          <a href="#donasi">Mari berinfak <b>↗</b></a>
+          <div className="ticker-window" aria-label="Kutipan Al-Qur’an dan hadis">
+            <div className="ticker-track">
+              <div className="ticker-group">
+                <span>“... dan berbuat baiklah. Sesungguhnya Allah menyukai orang-orang yang berbuat baik.” <i>— QS. Al-Baqarah: 195</i></span>
+                <span>“Senyummu kepada saudaramu adalah sedekah.” <i>— HR. Tirmidzi no. 1956</i></span>
+                <span>“Maka, ingatlah kepada-Ku, Aku pun akan ingat kepadamu.” <i>— QS. Al-Baqarah: 152</i></span>
+              </div>
+              <div className="ticker-group" aria-hidden="true">
+                <span>“... dan berbuat baiklah. Sesungguhnya Allah menyukai orang-orang yang berbuat baik.” <i>— QS. Al-Baqarah: 195</i></span>
+                <span>“Senyummu kepada saudaramu adalah sedekah.” <i>— HR. Tirmidzi no. 1956</i></span>
+                <span>“Maka, ingatlah kepada-Ku, Aku pun akan ingat kepadamu.” <i>— QS. Al-Baqarah: 152</i></span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
       <header className="site-header">
         <div className="header-inner">
           <BrandMark />
-          <nav className="main-nav" aria-label="Navigasi utama">
-            <a className="nav-current" href="#beranda">Beranda</a>
-            <a href="#tentang">Tentang</a>
-            <a href="#jadwal">Jadwal salat</a>
-            <a href="#program">Program</a>
-            <a href="#kegiatan">Kegiatan</a>
-            <a href="#kontak">Kontak</a>
-          </nav>
+          <Navigation />
           <a className="button button-dark header-cta" href="#donasi"><span>♡</span> Dukung masjid</a>
-          <a className="mobile-menu" href="#program" aria-label="Lihat program">☰</a>
         </div>
       </header>
 
       <section className="hero" id="tentang">
-        <div className="hero-image" />
-        <div className="hero-shade" />
-        <div className="hero-inner">
-          <div className="hero-copy">
-            <p className="eyebrow"><span /> RUANG IBADAH, RUANG KEBERSAMAAN</p>
-            <h1>Tempat hati<br />menemukan <em>teduh.</em></h1>
-            <div className="ornament"><span /></div>
-            <p className="hero-description">Selamat datang di Masjid Nurul Iman. Mari menjaga iman, menebar manfaat, dan tumbuh bersama dalam kebaikan.</p>
-            <div className="hero-actions">
-              <a href="#jadwal" className="button button-dark">◷ &nbsp; Lihat jadwal salat</a>
-              <a href="#program" className="button button-outline">Kenali kegiatan kami <span>↗</span></a>
-            </div>
-          </div>
-          <aside className="hero-note">
-            <span className="note-icon">✳</span>
-            <p className="note-kicker">KEBAIKAN YANG TERUS MENGALIR</p>
-            <h2>Jadikan masjid<br />rumah kebaikan.</h2>
-            <p>Setiap dukunganmu membantu menghadirkan ruang yang lebih nyaman untuk semua.</p>
-            <a href="#donasi">Salurkan infak <span>→</span></a>
-          </aside>
-          <div className="hero-caption"><span>01 / 04</span><span className="caption-line" /><span>MASJID NURUL IMAN · JAKARTA</span></div>
+        <HeroSlider />
+        <div className="hero-overlay">
+          <div className="hero-inner"><PrayerCountdown /></div>
         </div>
       </section>
 
       <section className="prayer-wrap" id="jadwal" aria-label="Jadwal salat">
-        <div className="prayer-card">
-          <div className="prayer-heading">
-            <div className="prayer-title"><span className="prayer-mark">◷</span><div><h2>Jadwal salat</h2><p>Awali hari dengan mengingat-Nya</p></div></div>
-            <div className="prayer-meta"><span>⌖ &nbsp; Jakarta Timur</span><span className="meta-divider" /><span>Rabu, 2 Desember 2026 &nbsp; ▦</span></div>
-          </div>
-          <div className="prayer-times">
-            {prayers.map((prayer) => (
-              <div className={`prayer-time${prayer.active ? " is-active" : ""}`} key={prayer.name}>
-                <span className="prayer-glyph">{prayer.icon}</span><span className="prayer-name">{prayer.name}</span><strong>{prayer.time}</strong>
-              </div>
-            ))}
-            <a className="all-times" href="#kontak">Jadwal lengkap <span>↗</span></a>
-          </div>
-          <p className="prayer-footnote">Jadwal perkiraan wilayah Jakarta Timur · Sesuaikan dengan pengumuman masjid.</p>
-        </div>
+        <PrayerSchedule />
       </section>
 
       <section className="services section-shell" id="program">
@@ -142,7 +101,7 @@ export default function Home() {
         </div>
         <div className="service-grid" id="kegiatan">
           {services.map((service) => (
-            <article className="service-card" key={service.number}>
+            <article className="service-card" id={service.id} key={service.number}>
               <div className="service-photo" style={{ backgroundImage: `url('${service.image}')` }}><span className="service-number">{service.number}</span><span className="service-icon">{service.icon}</span></div>
               <div className="service-content"><h3>{service.title}</h3><p>{service.description}</p><a href="#kontak">Selengkapnya <span>→</span></a></div>
             </article>
@@ -150,17 +109,33 @@ export default function Home() {
         </div>
       </section>
 
+      <CalendarRow />
+
       <section className="giving" id="donasi">
-        <div className="giving-photo" />
+        <GivingPhotoSlider />
         <div className="giving-panel">
           <p className="eyebrow">IKHTIAR BERSAMA</p>
           <h2>Rawat rumah ibadah,<br /><em>luaskan manfaatnya.</em></h2>
           <p className="giving-copy">Dukungan jamaah membantu perawatan masjid, kegiatan belajar, dan program sosial untuk warga sekitar.</p>
           <a className="button button-gold" href="mailto:kontak@masjidnuruliman.id?subject=Informasi%20Infak">Dukung pembangunan <span>→</span></a>
+          <div className="giving-quicklinks" id="transparansi">
+            <a id="zakat" href="mailto:kontak@masjidnuruliman.id?subject=Informasi%20Zakat">Salurkan zakat <span>↗</span></a>
+            <a id="qurban" href="mailto:kontak@masjidnuruliman.id?subject=Informasi%20Qurban">Program qurban <span>↗</span></a>
+            <a id="infaq" href="mailto:kontak@masjidnuruliman.id?subject=Infak%20dan%20Wakaf">Infak & wakaf <span>↗</span></a>
+          </div>
           <span className="giving-watermark">✳</span>
         </div>
-        <div className="values-grid">
+        <div className="values-grid" id="nilai">
           {values.map((value) => <article className="value-item" key={value.title}><span className="value-icon">{value.icon}</span><div><h3>{value.title}</h3><p>{value.text}</p></div></article>)}
+        </div>
+      </section>
+
+      <section className="updates section-shell" aria-labelledby="updates-title">
+        <div className="updates-heading"><div><p className="eyebrow">CERITA DARI MASJID</p><h2 id="updates-title">Kabar & dokumentasi kegiatan</h2><p>Potret kegiatan belajar, berbagi, dan kebersamaan jamaah.</p></div><a href="#program">Lihat program <span>→</span></a></div>
+        <div className="updates-grid">
+          <article className="update-card"><div className="update-photo update-photo-study" /><div className="update-copy"><span>PENDIDIKAN</span><h3>Ruang belajar dan tumbuh bersama</h3><a href="#pendidikan">Lihat program <b>↗</b></a></div></article>
+          <article className="update-card"><div className="update-photo update-photo-social" /><div className="update-copy"><span>KEPEDULIAN</span><h3>Berbagi manfaat untuk lingkungan</h3><a href="#sosial">Lihat program <b>↗</b></a></div></article>
+          <article className="update-card"><div className="update-photo update-photo-community" /><div className="update-copy"><span>KEBERSAMAAN</span><h3>Masjid sebagai rumah untuk semua</h3><a href="#kegiatan">Lihat kegiatan <b>↗</b></a></div></article>
         </div>
       </section>
 
@@ -185,7 +160,7 @@ export default function Home() {
           <div className="footer-about"><BrandMark /><p>Menjadi tempat ibadah dan bertumbuh bagi lingkungan yang rukun, berilmu, dan saling peduli.</p><div className="socials"><a href="#kontak" aria-label="Instagram">ig</a><a href="#kontak" aria-label="Facebook">f</a><a href="#kontak" aria-label="YouTube">▶</a></div></div>
           <div className="footer-column"><h3>Jelajahi</h3><a href="#tentang">Tentang kami</a><a href="#jadwal">Jadwal salat</a><a href="#program">Program</a><a href="#kegiatan">Kegiatan</a></div>
           <div className="footer-column"><h3>Informasi</h3><a href="#donasi">Infak & donasi</a><a href="#program">Pendidikan</a><a href="#kontak">Layanan masjid</a><a href="#kontak">Pengumuman</a></div>
-          <div className="footer-column footer-contact"><h3>Kunjungi kami</h3><p>⌖ &nbsp; Jl. Kebaikan No. 12, Jakarta Timur</p><a href="tel:+622112345678">⌕ &nbsp; (021) 1234 5678</a><a href="mailto:kontak@masjidnuruliman.id">✉ &nbsp; kontak@masjidnuruliman.id</a><p>◷ &nbsp; Setiap hari, 04.00 – 21.00</p></div>
+          <div className="footer-column footer-contact" id="pengurus"><h3>Kunjungi kami</h3><p>⌖ &nbsp; Dusun Tutul, Desa Tegalsari, Kecamatan Ambulu</p><a href="tel:+622112345678">⌕ &nbsp; (021) 1234 5678</a><a href="mailto:kontak@masjidnuruliman.id">✉ &nbsp; kontak@masjidnuruliman.id</a><p>◷ &nbsp; Setiap hari, 04.00 – 21.00</p></div>
         </div>
         <div className="footer-bottom"><span>© 2026 Masjid Nurul Iman. Tumbuh dalam kebaikan.</span><div><a href="#kontak">Privasi</a><a href="#kontak">Hubungi kami</a></div><span>Dibuat dengan niat baik ♡</span></div>
       </footer>
