@@ -1,4 +1,8 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Website Masjid Nurul Iman
+
+Backoffice tersedia di `/backoffice`. Tanpa konfigurasi backend, editor dapat dicoba dalam mode lokal pada browser sendiri.
+
+Panduan menghubungkan database, akun admin, dan Storage: [SUPABASE_SETUP.md](./SUPABASE_SETUP.md). Struktur database: [supabase/schema.sql](./supabase/schema.sql), lalu [supabase/backoffice-v2.sql](./supabase/backoffice-v2.sql). Contoh variabel lingkungan: [.env.example](./.env.example).
 
 ## Getting Started
 

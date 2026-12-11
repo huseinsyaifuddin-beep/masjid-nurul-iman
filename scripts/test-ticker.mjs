@@ -1,0 +1,19 @@
+import fs from "node:fs";
+import path from "node:path";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url), ts = require("typescript"), cache = new Map();
+function source(file) { file = path.resolve(file); if (cache.has(file)) return cache.get(file).exports; const m = { exports: {} }; cache.set(file, m); new Function("require", "module", "exports", ts.transpileModule(fs.readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText)(p => p.startsWith(".") ? source(path.resolve(path.dirname(file), p + ".ts")) : require(p), m, m.exports); return m.exports; }
+const { freshSite } = source("lib/cms/defaults.ts"), { parseDocument } = source("lib/cms/model.ts");
+const { DEFAULT_TICKER, parseTicker, tickerTargetTimestamp, formatTickerCountdown, tickerHasContent } = source("lib/cms/ticker.ts");
+let count = 0; const check = (label, fn) => { fn(); count++; console.log("PASS", label); };
+check("Legacy documents gain ticker defaults without losing content", () => { const d = freshSite(); delete d.home.ticker; const parsed = parseDocument(d); assert.deepEqual(parsed.home.ticker, DEFAULT_TICKER); assert.deepEqual(parsed.content, parseDocument(freshSite()).content); });
+check("Ticker text, order, flags and countdown survive save/export/publication normalization", () => { const d = freshSite(); d.home.ticker.messages.reverse(); Object.assign(d.home.ticker.messages[0], { text: "Pengumuman jamaah", source: "Pengurus masjid", enabled: false }); d.home.ticker.durationSeconds = 60; d.home.ticker.countdown.targetWib = "2028-02-01T19:30"; assert.deepEqual(parseDocument(JSON.parse(JSON.stringify(d))).home.ticker, d.home.ticker); });
+check("WIB countdown conversion is independent of device timezone", () => { assert.equal(tickerTargetTimestamp("2027-02-08T00:00"), Date.UTC(2027, 1, 7, 17)); assert.equal(tickerTargetTimestamp("2028-02-29T07:30"), Date.UTC(2028, 1, 29, 0, 30)); });
+check("Invalid dates do not silently roll into another month", () => { for (const value of ["2027-02-29T00:00", "2028-02-30T00:00", "2027-13-01T00:00", "2027-01-01T24:00", "2027-01-01T00:60", "2027-01-01", "2201-01-01T00:00"]) assert.ok(Number.isNaN(tickerTargetTimestamp(value)), value); });
+check("Countdown uses correct days/hours/minutes/seconds and clamps elapsed dates", () => { assert.equal(formatTickerCountdown(90061), "1 hari 01:01:01"); assert.equal(formatTickerCountdown(-1), "0 hari 00:00:00"); });
+check("Hidden ticker can contain no messages without leaving a visible bar", () => { const value = structuredClone(DEFAULT_TICKER); value.enabled = false; value.messages = []; value.countdown.enabled = false; assert.equal(tickerHasContent(parseTicker(value)), false); });
+check("An enabled ticker needs at least a message or countdown", () => { const value = structuredClone(DEFAULT_TICKER); value.messages = []; value.countdown.enabled = false; assert.throws(() => parseTicker(value)); value.countdown.enabled = true; assert.equal(tickerHasContent(parseTicker(value)), true); });
+check("Invalid durations, duplicate IDs and oversized messages are rejected", () => { for (const durationSeconds of [0, 9, 181, 25.5, NaN, "38"]) assert.throws(() => parseTicker({ ...DEFAULT_TICKER, durationSeconds })); const duplicate = structuredClone(DEFAULT_TICKER); duplicate.messages.push(duplicate.messages[0]); assert.throws(() => parseTicker(duplicate)); const long = structuredClone(DEFAULT_TICKER); long.messages[0].text = "x".repeat(1001); assert.throws(() => parseTicker(long)); });
+check("Defaults are cloned so edits cannot mutate other documents", () => { const value = parseTicker(undefined); value.messages[0].text = "Changed"; assert.notEqual(DEFAULT_TICKER.messages[0].text, "Changed"); assert.notEqual(freshSite().home.ticker.messages[0].text, "Changed"); });
+console.log(`\n${count} ticker checks passed.`);

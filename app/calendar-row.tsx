@@ -1,21 +1,13 @@
 "use client";
+import { useBackground } from "./cms/background";
+import { usePageCopy } from "./cms/page-copy";
+import { cmsBinding } from "./cms/home-bindings";
 
 import { useEffect, useState } from "react";
 
-const holidays = [
-  ["05 JAN", "Isra Mikraj", "Islam"],
-  ["06 FEB", "Tahun Baru Imlek", "Konghucu"],
-  ["08 MAR", "Hari Suci Nyepi", "Hindu"],
-  ["10–11 MAR", "Idulfitri", "Islam"],
-  ["26 MAR", "Wafat Yesus Kristus", "Kristen & Katolik"],
-  ["28 MAR", "Paskah", "Kristen & Katolik"],
-  ["06 MEI", "Kenaikan Yesus Kristus", "Kristen & Katolik"],
-  ["17 MEI", "Iduladha", "Islam"],
-  ["20 MEI", "Hari Raya Waisak", "Buddha"],
-  ["06 JUN", "Tahun Baru Islam", "Islam"],
-  ["15 AGU", "Maulid Nabi", "Islam"],
-  ["25 DES", "Kelahiran Yesus Kristus", "Kristen & Katolik"],
-];
+import { DEFAULT_CONTENT } from "../lib/cms/content-defaults";
+import { useContent } from "./cms/provider";
+
 
 function part(formatter: Intl.DateTimeFormat, date: Date, type: string) {
   return formatter.formatToParts(date).find((item) => item.type === type)?.value ?? "";
@@ -57,6 +49,9 @@ function getHijriMonth() {
 }
 
 export default function CalendarRow() {
+  const background=useBackground("home_calendar");
+  const visualCopy=usePageCopy("/jadwal-salat/kalender");
+  const content=useContent("calendar",DEFAULT_CONTENT.calendar);
   const [month, setMonth] = useState<ReturnType<typeof getHijriMonth> | null>(null);
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => setMonth(getHijriMonth()));
@@ -70,17 +65,17 @@ export default function CalendarRow() {
     <section className="calendar-shelf" aria-labelledby="calendar-shelf-title">
       <div className="calendar-shelf-inner">
         <div className="calendar-shelf-heading">
-          <div><p className="eyebrow">KALENDER & HARI BESAR</p><h2 id="calendar-shelf-title">Kalender Islam dan lintas agama</h2></div>
-          <span className="calendar-scroll-hint">Geser untuk melihat agenda <b>→</b></span>
+          <div><p className="eyebrow" data-cms-bindings={JSON.stringify([{path:("pageCopy./jadwal-salat/kalender"+".text_calendar_row_1"),kind:"text"}])}>{visualCopy["text_calendar_row_1"]}</p><h2 id="calendar-shelf-title" data-cms-bindings={JSON.stringify([{path:("pageCopy./jadwal-salat/kalender"+".text_calendar_row_2"),kind:"text"}])}>{visualCopy["text_calendar_row_2"]}</h2></div>
+          <span className="calendar-scroll-hint" data-cms-bindings={JSON.stringify([{path:("pageCopy./jadwal-salat/kalender"+".text_calendar_row_3"),kind:"text"}])}>{visualCopy["text_calendar_row_3"]}<b>→</b></span>
         </div>
         <div className="calendar-row">
           <article className="hijri-calendar-card">
             <div className="calendar-coils" aria-hidden="true">{Array.from({ length: 13 }, (_, index) => <span key={index} />)}</div>
             <div className="desk-calendar-page">
               <div className="desk-calendar-cover">
-                <div className="desk-calendar-quote"><small>QS. AL-BAQARAH · 152</small><p>“Maka, ingatlah kepada-Ku, Aku pun akan ingat kepadamu.”</p></div>
-                <div className="desk-calendar-landscape">
-                  <small>التقويم الهجري</small>
+                <div className="desk-calendar-quote"><small data-cms-bindings={JSON.stringify([{path:("pageCopy./jadwal-salat/kalender"+".text_calendar_row_4"),kind:"text"}])}>{visualCopy["text_calendar_row_4"]}</small><p data-cms-bindings={JSON.stringify([{path:("pageCopy./jadwal-salat/kalender"+".text_calendar_row_5"),kind:"text"}])}>{visualCopy["text_calendar_row_5"]}</p></div>
+                <div className="desk-calendar-landscape" {...background}>
+                  <small data-cms-bindings={JSON.stringify([{path:("pageCopy./jadwal-salat/kalender"+".text_calendar_row_6"),kind:"text"}])}>{visualCopy["text_calendar_row_6"]}</small>
                   <div lang="ar" dir="rtl">{month?.arabicMonth ?? "التقويم الإسلامي"}</div>
                   <b>{month ? `${month.hijriYear} هـ` : "1448 هـ"}</b>
                 </div>
@@ -92,17 +87,17 @@ export default function CalendarRow() {
             </div>
           </article>
           <div className="holiday-rail" tabIndex={0} aria-label="Daftar hari besar 2027, geser mendatar">
-          {holidays.map(([date, event, faith]) => (
+          {content.holidays.map(({date,event,faith,year},index) => (
             <article className="holiday-card" key={event}>
-              <span className="holiday-card-date">{date}</span>
-              <h3>{event}</h3>
-              <p>{faith}</p>
-              <span className="holiday-card-year">2027</span>
+              <span className="holiday-card-date" data-cms-bindings={cmsBinding(`content.calendar.holidays.${index}.date`)}>{date}</span>
+              <h3 data-cms-bindings={cmsBinding(`content.calendar.holidays.${index}.event`)}>{event}</h3>
+              <p data-cms-bindings={cmsBinding(`content.calendar.holidays.${index}.faith`)}>{faith}</p>
+              <span className="holiday-card-year" data-cms-bindings={JSON.stringify([{path:`content.calendar.holidays.${index}.year`,kind:'number'}])}>{year}</span>
             </article>
           ))}
           </div>
         </div>
-        <p className="calendar-shelf-note">Tanggal hari besar Islam mengikuti ketetapan Kementerian Agama. <a href="https://kemnaker.go.id/news/detail/pemerintah-tetapkan-18-hari-libur-nasional-dan-8-hari-cuti-bersama-tahun-2027" target="_blank" rel="noreferrer">Sumber hari libur 2027 ↗</a></p>
+        <p className="calendar-shelf-note" data-cms-bindings={JSON.stringify([{path:("pageCopy./jadwal-salat/kalender"+".text_calendar_row_7"),kind:"text"}])}>{visualCopy["text_calendar_row_7"]}<a href={content.sourceUrl} target="_blank" rel="noreferrer" data-cms-bindings={JSON.stringify([{path:("content.calendar"+".sourceUrl"),kind:"href"},{path:("pageCopy./jadwal-salat/kalender"+".text_calendar_row_8"),kind:"text"}])}>{visualCopy["text_calendar_row_8"]}</a></p>
       </div>
     </section>
   );

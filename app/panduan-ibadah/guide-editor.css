@@ -1,0 +1,10 @@
+.guide-detail-editor-tools{display:none}
+.cms-visual-edit .guide-detail-editor-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px;border:1px dashed #b7c6ab;border-radius:5px;background:#f1f5e9}
+.guide-detail-editor-tools p{margin:0;color:#647a53;font-size:10px;line-height:1.6}
+.guide-detail-editor-tools>div{display:flex;flex-wrap:wrap;gap:7px}
+.guide-detail-editor-tools button{min-height:34px;padding:7px 10px;border:1px solid #ced9bf;border-radius:4px;background:#fff;color:#31553d;font:500 10px/1.5 var(--font-body);cursor:pointer}
+.guide-detail-editor-tools button:first-child{background:#173b2f;color:#fff8e5;border-color:#173b2f}
+.cms-visual-edit .guide-detail-poster [data-guide-empty=true]{min-height:30px;padding:8px;border:1px dashed #c3b68f;border-radius:4px;color:#8a7952;font:400 12px/1.7 var(--font-body);text-align:left;cursor:pointer}
+.cms-visual-edit .guide-detail-title-block [data-guide-empty=true]{color:#e6d6a6;border-color:#c0b27d88}
+.guide-detail-steps p,.guide-detail-arabic,.guide-reading-latin,.guide-reading-meaning,.guide-reading-note{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:650px){.cms-visual-edit .guide-detail-editor-tools{padding:9px;gap:8px}.guide-detail-editor-tools button{min-height:38px;padding:8px;font-size:10px}}

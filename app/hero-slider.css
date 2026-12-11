@@ -1,0 +1,13 @@
+.hero-banner-link{position:absolute;z-index:2;inset:0;display:block;cursor:pointer}
+.hero-banner-link:focus-visible{outline:3px solid #d5b87c;outline-offset:-5px}
+.cms-home .hero-carousel>.hero-inner{pointer-events:none;z-index:auto}
+.hero-carousel .hero-copy,.hero-carousel .hero-caption{pointer-events:none}
+.hero-carousel .hero-copy{position:relative;z-index:2}
+.cms-home .hero-actions-fixed,.cms-home .hero-pagination{pointer-events:auto;z-index:5}
+.hero-side-zone{position:absolute;z-index:3;top:0;bottom:0;width:18%;padding:0;border:0;border-radius:0;background:transparent;cursor:pointer;appearance:none}
+.hero-slide-previous{left:0}.hero-slide-next{right:0}
+.hero-side-zone:focus-visible{outline:3px solid #e0bf7c;outline-offset:-5px}
+.cms-visual-edit .hero-banner-link{pointer-events:none}
+.cms-visual-edit .hero-side-zone{pointer-events:none}
+.cms-visual-edit .hero-carousel .hero-copy,.cms-visual-edit .hero-carousel .hero-caption{pointer-events:auto}
+@media(max-width:850px){.hero-banner-link,.hero-side-zone{bottom:auto;height:100cqw}.hero-side-zone{width:20%}.hero-carousel .hero-copy{position:absolute}}

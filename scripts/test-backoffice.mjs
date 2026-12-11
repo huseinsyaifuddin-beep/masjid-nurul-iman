@@ -1,0 +1,107 @@
+import fs from "node:fs";
+import path from "node:path";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const ts = require("typescript"), cache = new Map();
+function source(file) {
+  file = path.resolve(file); if(cache.has(file))return cache.get(file).exports;
+  const compiledModule={exports:{}};cache.set(file,compiledModule);
+  const js=ts.transpileModule(fs.readFileSync(file,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+  new Function("require","module","exports",js)(p=>p.startsWith(".")?source(path.resolve(path.dirname(file),p+".ts")):require(p),compiledModule,compiledModule.exports);
+  return compiledModule.exports;
+}
+let passed=0;
+function check(label,fn){fn();passed++;console.log("PASS",label);}
+const {freshSite}=source("lib/cms/defaults.ts"),{parseDocument,createBlock}=source("lib/cms/model.ts");
+check("All submenu pages included",()=>assert.equal(parseDocument(freshSite()).pages.length,22));
+check("Old drafts upgraded without discarding content",()=>{const d=freshSite();delete d.content;d.pages=d.pages.slice(0,3);d.pages[1].blocks=[createBlock("text")];assert.equal(parseDocument(d).pages.length,22);assert.equal(parseDocument(d).pages[1].blocks.length,1);});
+check("Custom page photos and body survive validation",()=>{const d=freshSite();Object.assign(d.pages[1],{mode:"custom",intro:"Profil",coverUrl:"/masjid.jpg"});assert.equal(parseDocument(d).pages[1].coverUrl,"/masjid.jpg");});
+check("Operational routes cannot be replaced by CMS",()=>{const d=freshSite();d.pages[1].path="/panitia/stok/zakat";assert.throws(()=>parseDocument(d));});
+check("Unsafe image protocols rejected",()=>{const d=freshSite();d.content.galleries[0].cover="javascript:alert(1)";assert.throws(()=>parseDocument(d));});
+check("Invalid agenda dates rejected",()=>{const d=freshSite();d.content.agenda[0].month=2;d.content.agenda[0].day=31;assert.throws(()=>parseDocument(d));});
+check("Organization levels preserved",()=>{const d=freshSite();d.content.organizations[0].advisors.pop();assert.throws(()=>parseDocument(d));});
+check("Gallery cannot be empty",()=>{const d=freshSite();d.content.galleries=[];assert.throws(()=>parseDocument(d));});
+check("Agenda IDs unique",()=>{const d=freshSite();d.content.agenda[1].id=d.content.agenda[0].id;assert.throws(()=>parseDocument(d));});
+check("Native history and program copy editable",()=>{const d=freshSite();const key=Object.keys(d.content.history.texts)[0];d.content.history.texts[key]="Cerita masjid";d.content.qurban.packages[0].title="Sapi jamaah";assert.equal(parseDocument(d).content.history.texts[key],"Cerita masjid");assert.equal(parseDocument(d).content.qurban.packages[0].title,"Sapi jamaah");});
+check("Guide readings and Arabic retained",()=>{const d=freshSite();d.content.guides[0].readings=[{title:"Bacaan",arabic:"اللَّهُ",latin:"Allah",meaning:"Allah",note:"Rujukan pengurus"}];assert.equal(parseDocument(d).content.guides[0].readings[0].arabic,"اللَّهُ");});
+check("Duplicate report periods rejected",()=>{const d=freshSite();d.content.reports.push(structuredClone(d.content.reports[0]));assert.throws(()=>parseDocument(d));});
+check("Unsafe QRIS image rejected",()=>{const d=freshSite();d.content.donation.qrisUrl="javascript:alert(1)";assert.throws(()=>parseDocument(d));});
+check("Invalid iqamah delay rejected",()=>{const d=freshSite();d.content.iqamah.minutes.subuh=200;assert.throws(()=>parseDocument(d));});
+
+const {PGlite}=await import("../.test-tools/node_modules/@electric-sql/pglite/dist/index.js");
+const db=new PGlite();
+await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
+create schema auth;create schema storage;
+create table auth.users(id uuid primary key);
+create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+grant usage on schema auth,storage,public to anon,authenticated;grant execute on function auth.uid() to anon,authenticated;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);
+alter table storage.objects enable row level security;grant select,insert on storage.objects to anon,authenticated;
+create function storage.foldername(text) returns text[] language sql immutable as $$select string_to_array($1,'/')$$;`);
+for(let i=0;i<2;i++){await db.exec(fs.readFileSync("supabase/schema.sql","utf8"));await db.exec(fs.readFileSync("supabase/backoffice-v2.sql","utf8"));}
+check("Both SQL scripts are idempotent",()=>assert.ok(true));
+const owner="00000000-0000-4000-8000-000000000001",member="00000000-0000-4000-8000-000000000002",stranger="00000000-0000-4000-8000-000000000003";
+await db.query("insert into auth.users values($1),($2),($3)",[owner,member,stranger]);
+await db.query("insert into public.cms_admins(user_id,role) values($1,'super_admin'),($2,'admin')",[owner,member]);
+async function as(role,user){await db.exec("reset role");await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user||""]);await db.exec("set role "+role);}
+async function q(sql,args=[]){return(await db.query(sql,args)).rows;}
+async function rpc(name,args){const placeholders=args.map((_,i)=>"$"+(i+1)).join(",");return(await q(`select public.${name}(${placeholders}) as result`,args))[0].result;}
+async function rejects(label,work){await assert.rejects(work);passed++;console.log("PASS",label);}
+await as("anon");
+await rejects("Anonymous cannot read recipients",()=>q("select * from public.aid_recipients"));
+await rejects("Anonymous cannot receive stock",()=>rpc("aid_receive",["zakat","fitrah","Beras","",0,20]));
+check("Public totals contain no private fields",()=>{});const empty=await rpc("aid_public_summary",["zakat"]);assert.deepEqual(Object.keys(empty).sort(),["available","cows","delivered","goats","inTransit","prepared","recipients"].sort());
+await as("authenticated",stranger);
+check("Nonmember sees no private records",()=>{});assert.equal((await q("select * from public.aid_recipients")).length,0);
+await rejects("Authenticated nonmember cannot add stock",()=>rpc("aid_receive",["zakat","fitrah","Beras","",0,20]));
+await as("authenticated",member);
+await rejects("Ordinary admin cannot publish CMS",()=>rpc("cms_publish",[{schemaVersion:1},0]));
+await rejects("Ordinary admin cannot promote self",()=>q("update public.cms_admins set role='super_admin' where user_id=$1",[member]));
+await rejects("Ordinary admin cannot insert stock outside RPC",()=>q("insert into public.aid_receipts(program,kind,label,prepared_bags) values('zakat','fitrah','Bypass',100)"));
+await as("authenticated",owner);
+const team=(await q("insert into public.aid_teams(name) values('Tim Utara') returning id"))[0].id;
+const team2=(await q("insert into public.aid_teams(name) values('Tim Selatan') returning id"))[0].id;
+const courier=(await q("insert into public.aid_couriers(name,team_id) values('Petugas A',$1) returning id",[team]))[0].id;
+const recipient=(await q("insert into public.aid_recipients(program,name,address) values('zakat','Ibu A','Dusun Tutul') returning id"))[0].id;
+const recipient2=(await q("insert into public.aid_recipients(program,name,address) values('qurban','Bapak B','Tegalsari') returning id"))[0].id;
+await rejects("Recipient program cannot be changed after creation",()=>q("update public.aid_recipients set program='qurban' where id=$1",[recipient]));
+const receipt=await rpc("aid_receive",["zakat","fitrah","Beras fitrah","Jamaah",0,20]);
+const qurban=await rpc("aid_receive",["qurban","sapi","Sapi warga","Jamaah",2,0]);
+await rpc("aid_prepare",[qurban,50]);
+await rejects("Wrong animal type for zakat rejected",()=>rpc("aid_receive",["zakat","sapi","Salah","",1,10]));
+await rejects("Wrong team and courier rejected",()=>rpc("aid_allocate",[receipt,team2,courier,5]));
+await rejects("Zero allocation rejected",()=>rpc("aid_allocate",[receipt,team,courier,0]));
+const allocation=await rpc("aid_allocate",[receipt,team,courier,12]);
+await rejects("Allocation cannot exceed stock",()=>rpc("aid_allocate",[receipt,team,courier,9]));
+await rpc("aid_deliver",[allocation,recipient,5,"Diterima langsung"]);
+await rejects("Cross-program recipient rejected",()=>rpc("aid_deliver",[allocation,recipient2,1,""]));
+await rejects("Delivery cannot exceed team remainder",()=>rpc("aid_deliver",[allocation,recipient,8,""]));
+await rpc("aid_deliver",[allocation,recipient,2,""]);
+let totals=await rpc("aid_public_summary",["zakat"]);
+check("Allocated bags not counted as delivered",()=>assert.deepEqual(totals,{prepared:20,available:8,inTransit:5,delivered:7,recipients:1,cows:0,goats:0}));
+await rpc("aid_close_allocation",[allocation]);totals=await rpc("aid_public_summary",["zakat"]);
+check("Closing allocation returns undelivered stock",()=>assert.deepEqual(totals,{prepared:20,available:13,inTransit:0,delivered:7,recipients:1,cows:0,goats:0}));
+await rejects("Closed allocation cannot deliver twice",()=>rpc("aid_deliver",[allocation,recipient,1,""]));
+await rejects("Closed allocation cannot return twice",()=>rpc("aid_close_allocation",[allocation]));
+check("Separate qurban totals and animal count",()=>{});assert.deepEqual(await rpc("aid_public_summary",["qurban"]),{prepared:50,available:50,inTransit:0,delivered:0,recipients:0,cows:2,goats:0});
+await q("insert into storage.objects(bucket_id,name) values('aid-private','recipients/house.jpg')");
+await as("authenticated",member);
+await rejects("Members cannot upload public CMS media",()=>q("insert into storage.objects(bucket_id,name) values('cms-media','public/hack.jpg')"));
+await as("anon");
+check("Private house photo not readable anonymously",()=>{});assert.equal((await q("select * from storage.objects where bucket_id='aid-private'")).length,0);
+await as("authenticated",owner);
+const draft=freshSite();assert.equal(await rpc("cms_save_draft",[draft,0]),1);assert.equal(await rpc("cms_publish",[draft,0]),1);
+passed++;console.log("PASS Super admin can save and publish CMS");
+await rejects("Stale draft cannot overwrite newer revision",()=>rpc("cms_save_draft",[draft,0]));
+await db.exec("reset role");await db.query("update public.cms_admins set active=false where user_id=$1",[member]);
+await as("authenticated",member);
+await rejects("Deactivated admin cannot modify inventory",()=>rpc("aid_prepare",[receipt,1]));
+check("Deactivated admin cannot read recipients",()=>{});assert.equal((await q("select * from public.aid_recipients")).length,0);
+await db.exec("reset role");
+const bucket=(await q("select public from storage.buckets where id='aid-private'"))[0];check("House-photo bucket is private",()=>assert.equal(bucket.public,false));
+const {summarizeAid}=source("lib/aid/model.ts"),data={};
+for(const table of ["teams","couriers","recipients","receipts","allocations","deliveries"])data[table]=await q("select * from public.aid_"+table);
+check("Dashboard totals match database totals",()=>assert.deepEqual(summarizeAid(data,"zakat"),totals));
+await db.close();console.log(`\n${passed} backoffice checks passed.`);

@@ -1,0 +1,49 @@
+﻿.bo .aid-period-picker{padding:16px 18px;margin-bottom:18px}
+.aid-period-controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.bo .aid-period-controls>.bo-field{display:flex;align-items:center;gap:14px;flex:1;min-width:0;max-width:560px;margin:0}
+.aid-period-controls .bo-field>span{flex:none;margin:0;font-size:12px;color:#75856a}
+.bo .aid-period-controls select{flex:1;min-width:0;min-height:40px;padding:9px 12px;font-size:13px}
+.aid-period-buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.aid-period-controls>.aid-period-buttons{margin-left:auto;flex:none}
+.aid-period-options{position:relative;flex:none}
+.aid-period-options>summary{display:grid;place-items:center;list-style:none;cursor:pointer;width:40px;height:40px;border:1px solid #dfe4d8;border-radius:5px;background:#fff;color:#57714c;transition:background .18s}
+.aid-period-options>summary::-webkit-details-marker{display:none}
+.aid-period-options>summary:hover,.aid-period-options[open]>summary{background:#eff3e9}
+.aid-period-options>summary:focus-visible{outline:2px solid #b39762;outline-offset:3px}
+.aid-period-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30;display:grid;gap:3px;width:244px;max-width:calc(100vw - 50px);padding:7px;border:1px solid #e1e7da;border-radius:8px;background:#fff;box-shadow:0 12px 32px #173b2f1a;animation:aid-period-menu-in .16s ease-out}
+.bo .aid-period-menu button{background:none;text-align:left;color:#49613f;border-radius:4px;font-size:12px;line-height:1.5;padding:11px 12px;min-height:40px}
+.bo .aid-period-menu button:hover:not(:disabled){background:#f1f5eb}
+.aid-period-picker>.bo-error,.aid-period-picker>.bo-feedback,.aid-period-picker>.bo-muted{margin:12px 0 0;font-size:12px}
+.bo .aid-period-picker>.bo-feedback{padding:0;border:0;border-radius:0;background:none;color:#617e51;line-height:1.6}
+.aid-period-archive-note{margin:10px 0 0;font-size:11px;color:#8a937f;line-height:1.6}
+.aid-period-form{padding:16px;margin-top:14px;border:1px solid #e1e7d8;border-radius:6px;background:#f9fbf5}
+.aid-period-form>.bo-field{max-width:450px;margin-bottom:12px}
+.aid-period-form>p{font-size:12px;line-height:1.7;color:#8c9a7f}
+.aid-period-form>div{display:flex;gap:8px;flex-wrap:wrap}
+.aid-period-activation{padding:20px;border:1px solid #e5d4b0;border-radius:8px;background:#faf7ed;color:#8c7546}
+.aid-period-picker>.bo-error+.aid-period-activation{margin-top:12px}
+.aid-period-activation p{font-size:12px;line-height:1.8;margin:8px 0 15px}
+.aid-period-activation textarea{width:100%;margin-top:12px;font:11px/1.5 monospace}
+.aid-period-readonly{min-width:0;margin:0;padding:0;border:0}
+.aid-period-readonly:disabled .bo-button,.aid-period-readonly:disabled .bo-text-button{cursor:not-allowed;opacity:.45}
+.aid-public-period{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:#637957}
+.aid-public-period select{padding:9px 12px;border:1px solid #dce4d3;background:white;border-radius:6px;max-width:100%;font:inherit;color:#35543c}
+.delivery-period-label{display:inline-flex;margin:8px 0 0;padding:5px 10px;background:#edf2e6;border-radius:20px;color:#688252;font-size:11px}
+.bo-workspace:is([data-panel=zakat],[data-panel=qurban]) .bo-toolbar{padding-block:20px 18px}
+.bo-workspace:is([data-panel=zakat],[data-panel=qurban]) .bo-toolbar .bo-eyebrow{display:none}
+@keyframes aid-period-menu-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){
+ .bo .aid-period-picker{padding:14px}
+ .aid-period-controls{gap:12px}
+ .bo .aid-period-controls>.bo-field{flex-basis:100%;max-width:none;display:grid;gap:8px}
+ .bo .aid-period-controls select{font-size:16px;min-height:44px;width:100%}
+ .aid-period-controls>.aid-period-buttons{width:100%;margin-left:0;flex-wrap:nowrap}
+ .aid-period-controls>.aid-period-buttons>.bo-button{flex:1}
+ .aid-period-options>summary{width:44px;height:44px}
+ .bo .aid-period-menu button{min-height:44px}
+ .aid-period-form{padding:14px}
+ .aid-period-form input,.aid-period-form select{font-size:16px}
+ .aid-public-period{flex-direction:column;align-items:flex-start}
+ .aid-public-period select{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.aid-period-menu{animation:none}}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 
 const menu = [
@@ -15,7 +15,7 @@ const menu = [
 ] as const;
 
 type Category = (typeof menu)[number]["id"];
-type Unit = "Rupiah" | "kg beras" | "liter beras" | "ekor";
+type Unit = "Rupiah" | "kg beras" | "kg gabah" | "liter beras" | "ekor";
 type Result = { eligible: boolean; due: number; unit: Unit; formula: string; nisab: string; rate: string; note?: string };
 
 const rupiah = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
@@ -47,6 +47,7 @@ function livestockDue(kind: "goat" | "cow", count: number) {
 }
 
 export default function ZakatCalculator() {
+  const amountResultRef = useRef<HTMLDivElement>(null);
   const [category, setCategory] = useState<Category>("fitrah");
   const [hasCalculated, setHasCalculated] = useState(false);
   const [people, setPeople] = useState(1);
@@ -55,6 +56,9 @@ export default function ZakatCalculator() {
   const [goldPrice, setGoldPrice] = useState(0);
   const [silverPrice, setSilverPrice] = useState(0);
   const [monthlyIncome, setMonthlyIncome] = useState(0);
+  const [annualIncome, setAnnualIncome] = useState(0);
+  const [incomePeriod, setIncomePeriod] = useState<"monthly" | "annual">("monthly");
+  const incomeAnnualNisab = 91681728;
   const [goldGrams, setGoldGrams] = useState(0);
   const [silverGrams, setSilverGrams] = useState(0);
   const [savings, setSavings] = useState(0);
@@ -90,21 +94,26 @@ export default function ZakatCalculator() {
     if (category === "agriculture") {
       const eligible = harvestKg >= 653;
       const due = eligible ? harvestKg * agriRate : 0;
-      return { eligible, due, unit: "kg beras", formula: `Hasil panen × ${agriRate * 100}%`, nisab: "653 kg gabah / beras", rate: `${agriRate * 100}%`, note: grainPrice > 0 ? `Perkiraan nilai rupiah: Rp ${number(due * grainPrice)}` : "Zakat dihitung dalam hasil panen; harga per kg bersifat opsional." };
+      return { eligible, due, unit: "kg gabah", formula: `Hasil panen x ${agriRate * 100}%`, nisab: "653 kg gabah", rate: `${agriRate * 100}%`, note: grainPrice > 0 ? `Perkiraan nilai rupiah: Rp ${number(due * grainPrice)}` : "Acuan yang dipakai 653 kg gabah. Konversi ke beras mengikuti ketetapan amil setempat." };
     }
 
     if (category === "income") {
-      const monthlyNisab = goldNisab / 12;
-      const eligible = goldPrice > 0 && monthlyIncome >= monthlyNisab;
-      return { eligible, due: eligible ? monthlyIncome * 0.025 : 0, unit: "Rupiah", formula: "Penghasilan per bulan × 2,5%", nisab: goldPrice > 0 ? `Rp ${number(monthlyNisab)} / bulan` : "Masukkan harga emas", rate: "2,5%", note: "Acuan bulanan adalah 1/12 nisab 85 gram emas." };
+      const income = incomePeriod === "monthly" ? monthlyIncome : annualIncome;
+      const threshold = incomePeriod === "monthly" ? incomeAnnualNisab / 12 : incomeAnnualNisab;
+      const eligible = incomeAnnualNisab > 0 && income >= threshold;
+      return { eligible, due: eligible ? income * 0.025 : 0, unit: "Rupiah", formula: `${incomePeriod === "monthly" ? "Penghasilan bulanan" : "Penghasilan bersih setahun"} x 2,5%`, nisab: `Rp ${number(threshold)}${incomePeriod === "monthly" ? " / bulan" : " / tahun"}`, rate: "2,5%", note: "Ambang awal mengikuti acuan BAZNAS 2026 dan dapat diedit. Jika penghasilan bulanan di bawah ambang, cek pula akumulasi bersih setahun." };
     }
 
     if (category === "metals") {
       const goldValue = goldGrams * goldPrice;
       const silverValue = silverGrams * silverPrice;
       const pricesComplete = (goldGrams === 0 || goldPrice > 0) && (silverGrams === 0 || silverPrice > 0);
-      const eligible = haul && pricesComplete && ((goldPrice > 0 && goldGrams >= 85) || (silverPrice > 0 && silverGrams >= 595));
-      return { eligible, due: eligible ? (goldValue + silverValue) * 0.025 : 0, unit: "Rupiah", formula: "Nilai emas dan perak × 2,5%", nisab: "85 gram emas atau 595 gram perak", rate: "2,5%", note: haul ? "Nisab tercapai bila salah satu ambang terpenuhi." : "Perlu mencapai haul satu tahun." };
+      const mixedHolding = goldGrams > 0 && silverGrams > 0;
+      const meetsNisab = mixedHolding
+        ? goldPrice > 0 && goldValue + silverValue >= goldNisab
+        : (goldGrams > 0 && goldGrams >= 85) || (silverGrams > 0 && silverGrams >= 595);
+      const eligible = haul && pricesComplete && meetsNisab;
+      return { eligible, due: eligible ? (goldValue + silverValue) * 0.025 : 0, unit: "Rupiah", formula: "Nilai emas dan perak yang dizakati x 2,5%", nisab: mixedHolding ? `Gabungan senilai 85 g emas (Rp ${number(goldNisab)})` : "Emas 85 g atau perak 595 g", rate: "2,5%", note: haul ? "Jika memiliki emas dan perak sekaligus, nilainya digabung untuk menguji nisab 85 gram emas." : "Perlu mencapai haul satu tahun." };
     }
 
     if (category === "livestock") {
@@ -126,9 +135,9 @@ export default function ZakatCalculator() {
     const base = category === "trade" ? netTrade : netSavings;
     const eligible = goldPrice > 0 && haul && base >= goldNisab;
     return { eligible, due: eligible ? base * 0.025 : 0, unit: "Rupiah", formula: category === "trade" ? "(Kas + persediaan + piutang − utang) × 2,5%" : "(Tabungan + surat berharga − utang) × 2,5%", nisab: goldPrice > 0 ? `Rp ${number(goldNisab)}` : "Masukkan harga emas", rate: "2,5%", note: haul ? "Harta perlu mencapai haul satu tahun." : "Harta perlu mencapai haul satu tahun." };
-  }, [category, fitrahMeasure, people, cashPerPerson, harvestKg, agriRate, grainPrice, goldNisab, goldPrice, monthlyIncome, haul, goldGrams, silverGrams, silverPrice, freeGrazing, netLivestock, netTrade, animalKind, animalCount, fishValue, netSavings]);
+  }, [category, fitrahMeasure, people, cashPerPerson, harvestKg, agriRate, grainPrice, goldNisab, goldPrice, monthlyIncome, annualIncome, incomePeriod, incomeAnnualNisab, haul, goldGrams, silverGrams, silverPrice, freeGrazing, netLivestock, netTrade, animalKind, animalCount, fishValue, netSavings]);
 
-  const missingPrice = (category === "income" || category === "savings" || category === "trade" || category === "fishery" || (category === "livestock" && !freeGrazing)) && goldPrice <= 0
+  const missingPrice = (category === "savings" || category === "trade" || category === "fishery" || (category === "livestock" && !freeGrazing)) && goldPrice <= 0
     || (category === "metals" && ((goldGrams > 0 && goldPrice <= 0) || (silverGrams > 0 && silverPrice <= 0)));
   const headline = !hasCalculated
     ? "Masukkan data lalu tekan Hitung Zakat untuk melihat nominalnya."
@@ -141,11 +150,22 @@ export default function ZakatCalculator() {
           : "Belum mencapai nisab atau syarat zakat berdasarkan simulasi ini.";
 
   const setField = (setter: (value: number) => void) => (value: number) => { setter(value); setHasCalculated(false); };
-  const field = (label: string, value: number, update: (value: number) => void, hint: string, suffix = "Rp") => (
-    <label className="zakat-field"><span>{label}</span><div className="zakat-input-wrap"><span>{suffix}</span><input type="number" min="0" step={suffix === "jiwa" || suffix === "ekor" ? "1" : "any"} value={value || ""} placeholder="0" onChange={(event) => update(Number(event.target.value))} /></div><small>{hint}</small></label>
-  );
+  const field = (label: string, value: number, update: (value: number) => void, hint: string, suffix = "Rp") => {
+    const input = suffix === "Rp"
+      ? <input type="text" inputMode="numeric" value={value ? rupiah.format(value) : ""} placeholder="0" onChange={(event) => update(Number(event.target.value.replace(/\D/g, "")) || 0)} />
+      : <input type="number" min="0" step={suffix === "jiwa" || suffix === "ekor" ? "1" : "any"} value={value || ""} placeholder="0" onChange={(event) => update(Number(event.target.value))} />;
+
+    return <label className="zakat-field"><span>{label}</span><div className="zakat-input-wrap"><span>{suffix}</span>{input}</div><small>{hint}</small></label>;
+  };
 
   const amount = result.unit === "Rupiah" ? `Rp ${number(result.due)}` : `${number(result.due)} ${result.unit}`;
+
+  function calculateZakat() {
+    setHasCalculated(true);
+    window.requestAnimationFrame(() => {
+      amountResultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
 
   return (
     <div className="zakat-calculator zakat-tool">
@@ -168,9 +188,10 @@ export default function ZakatCalculator() {
             {fitrahMeasure === "cash" ? field("Nilai uang per jiwa", cashPerPerson, setField(setCashPerPerson), "Isi sesuai ketentuan amil setempat.") : <div className="zakat-nisab-input"><b>{fitrahMeasure === "kg" ? "2,5 kg beras" : "3,5 liter beras"} per jiwa</b><span>Besaran mengikuti ketentuan setempat.</span></div>}
           </>}
           {category === "income" && <>
-            {field("Penghasilan per bulan", monthlyIncome, setField(setMonthlyIncome), "Gaji, upah, honor, dan pendapatan jasa.")}
-            {field("Harga emas per gram", goldPrice, setField(setGoldPrice), "Untuk menghitung nisab 85 gram emas.")}
-            <div className="zakat-nisab-input"><b>Nisab tahunan: {goldPrice > 0 ? `Rp ${number(goldNisab)}` : "masukkan harga emas"}</b><span>Nisab bulanan dihitung 1/12 dari nisab tahunan.</span></div>
+            <label className="zakat-field"><span>Periode penghasilan</span><select value={incomePeriod} onChange={(event) => { setIncomePeriod(event.target.value as "monthly" | "annual"); setHasCalculated(false); }}><option value="monthly">Bulanan</option><option value="annual">Akumulasi setahun</option></select><small>Pilih akumulasi setahun bila penghasilan bulanan belum mencapai nisab.</small></label>
+            {incomePeriod === "monthly" ? field("Penghasilan bersih per bulan", monthlyIncome, setField(setMonthlyIncome), "Gaji, upah, honor, dan pendapatan jasa.") : field("Penghasilan bersih setahun", annualIncome, setField(setAnnualIncome), "Jumlah pendapatan bersih selama satu tahun.")}
+            <label className="zakat-field"><span>Nisab penghasilan tahunan</span><div className="zakat-input-wrap zakat-fixed-value"><span>Rp</span><output>{number(incomeAnnualNisab)}</output><b className="zakat-fixed-badge">Tetap</b></div><small>Nilai acuan BAZNAS 2026; tidak dapat diubah.</small></label>
+            <div className="zakat-nisab-input"><b>Nisab {incomePeriod === "monthly" ? "bulanan" : "tahunan"}: Rp {number(incomePeriod === "monthly" ? incomeAnnualNisab / 12 : incomeAnnualNisab)}</b><span>Kadar 2,5%; zakat dihitung dari penghasilan bersih yang dimasukkan.</span></div>
           </>}
           {category === "metals" && <>
             {field("Jumlah emas", goldGrams, setField(setGoldGrams), "Nisab emas 85 gram.", "gram")}
@@ -193,9 +214,9 @@ export default function ZakatCalculator() {
             <label className="zakat-haul"><input type="checkbox" checked={haul} onChange={(event) => { setHaul(event.target.checked); setHasCalculated(false); }} /><span>Harta telah mencapai haul satu tahun.</span></label>
           </>}
           {category === "agriculture" && <>
-            {field("Jumlah hasil panen", harvestKg, setField(setHarvestKg), "Nisab panen setara 653 kg gabah/beras.", "kg")}
-            <label className="zakat-field"><span>Metode pengairan</span><select value={irrigation} onChange={(event) => { setIrrigation(event.target.value as "natural" | "paid"); setHasCalculated(false); }}><option value="natural">Air hujan / alami — 10%</option><option value="paid">Irigasi / biaya pengairan — 5%</option></select><small>Zakat ditunaikan saat panen.</small></label>
-            {field("Harga hasil panen per kg (opsional)", grainPrice, setField(setGrainPrice), "Untuk melihat perkiraan nilai dalam rupiah.")}
+            {field("Jumlah hasil panen gabah", harvestKg, setField(setHarvestKg), "Nisab 653 kg gabah; hitung setiap panen.", "kg")}
+            <label className="zakat-field"><span>Metode pengairan</span><select value={irrigation} onChange={(event) => { setIrrigation(event.target.value as "natural" | "paid"); setHasCalculated(false); }}><option value="natural">Air hujan / alami - 10%</option><option value="paid">Irigasi / biaya pengairan - 5%</option></select><small>Zakat ditunaikan saat panen, tanpa menunggu haul.</small></label>
+            {field("Harga gabah per kg (opsional)", grainPrice, setField(setGrainPrice), "Untuk perkiraan nilai zakat dalam rupiah.")}
           </>}
           {category === "livestock" && <>
             <label className="zakat-field"><span>Jenis pengelolaan ternak</span><select value={freeGrazing ? "grazing" : "trade"} onChange={(event) => { setFreeGrazing(event.target.value === "grazing"); setHasCalculated(false); }}><option value="grazing">Digembalakan</option><option value="trade">Ternak kandang / untuk dijual</option></select><small>Ternak kandang untuk dijual mengikuti perhitungan perniagaan.</small></label>
@@ -215,12 +236,12 @@ export default function ZakatCalculator() {
             {field("Harga emas per gram", goldPrice, setField(setGoldPrice), "Untuk menghitung nisab 85 gram emas.")}
             <div className="zakat-nisab-input"><b>Nisab: {goldPrice > 0 ? `Rp ${number(goldNisab)}` : "masukkan harga emas"}</b><span>Kadar 2,5% dan dihitung pada saat panen.</span></div>
           </>}
-          <button className="zakat-calculate-button" type="button" onClick={() => setHasCalculated(true)}>Hitung Zakat <span>→</span></button>
+          <button className="zakat-calculate-button" type="button" onClick={calculateZakat}>Hitung Zakat <span>→</span></button>
         </div>
       </section>
 
       <section className="zakat-results" aria-live="polite">
-        <div className={`zakat-amount-card${hasCalculated && result.eligible ? " is-eligible" : ""}`}>
+        <div ref={amountResultRef} className={`zakat-amount-card${hasCalculated && result.eligible ? " is-eligible" : ""}`}>
           <div><span className="zakat-amount-icon">{hasCalculated && result.eligible ? "✓" : "✳"}</span><div><p>{hasCalculated ? "HASIL PERHITUNGAN" : "NOMINAL ZAKAT"}</p><h3>{category === "fitrah" ? "Zakat fitrah Anda" : "Estimasi zakat Anda"}</h3></div></div>
           <strong>{hasCalculated ? amount : "—"}</strong>
           <p className="zakat-result-message">{headline}</p>
@@ -236,7 +257,8 @@ export default function ZakatCalculator() {
           </ul>
         </div>
         <div className="zakat-giving-card"><h3>Tetap Berbagi Kebaikan</h3><p>Jika belum wajib zakat, Anda tetap dapat berbagi melalui infak dan sedekah untuk membantu sesama.</p><Link href="/#donasi">Infak/Sedekah Sekarang <span>→</span></Link></div>
-        <p className="zakat-disclaimer"><b>Catatan:</b> Kalkulator ini memberi estimasi awal. Harga emas dan ketentuan lokal dapat berubah; nisab ternak serta beberapa jenis harta memiliki rincian khusus. Konfirmasikan hasil kepada amil zakat setempat.</p>
+        <p className="zakat-disclaimer"><b>Catatan:</b> Ini estimasi awal, bukan fatwa. Ambang zakat penghasilan dapat berbeda antar lembaga dan berubah mengikuti harga emas; nilai acuan BAZNAS 2026 dapat diedit. Konfirmasikan nominal serta ketentuan setempat kepada amil.</p>
+        <p className="zakat-disclaimer">Rujukan: <a href="https://www.sedekahmulia.org/blog/panduan-zakat-terlengkap-yayasan-sedekah-mulia-indonesia/" target="_blank" rel="noreferrer">Panduan Sedekah Mulia</a> · <a href="https://www.baznas.go.id/zakatpenghasilan" target="_blank" rel="noreferrer">BAZNAS - Zakat Penghasilan</a> · <a href="https://baznas.go.id/assets/pdf/ppid/tentang%20zakat/003_PMA_NOMOR_52_TAHUN_2014.pdf" target="_blank" rel="noreferrer">PMA No. 52 Tahun 2014</a></p>
       </section>
     </div>
   );

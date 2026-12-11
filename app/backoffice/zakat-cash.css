@@ -1,0 +1,13 @@
+.zakat-type-switch{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px;padding:5px;background:#eaf0e5;border:1px solid #dfe6d7;border-radius:8px;width:fit-content;max-width:100%}
+.bo .zakat-type-switch button{background:transparent;border-radius:5px;color:#617652;padding:10px 15px;font-size:12px;line-height:1.5}
+.zakat-type-switch button small{margin-left:8px;font-size:10px;opacity:.7}
+.bo .zakat-type-switch button[aria-pressed=true]{background:#173b2f;color:#fff8e8}
+.aid-money-input{position:relative;display:flex;align-items:center;min-width:0}
+.aid-money-input>span{position:absolute;left:14px;color:#8c9b81;font-size:13px;pointer-events:none}
+.bo .aid-money-input input{padding-left:42px;width:100%;min-width:0;font-variant-numeric:tabular-nums}
+.cash-stats strong{font-size:clamp(18px,2vw,27px);overflow-wrap:anywhere;line-height:1.4}
+.delivery-cash .delivery-stat strong{font-size:clamp(23px,2.3vw,34px);overflow-wrap:anywhere;line-height:1.4}
+.aid-summary-kind{margin:22px 0 12px;color:#173b2f;font-size:18px;font-weight:500}
+.aid-public-summary .aid-cash-public strong{font-size:clamp(20px,2vw,30px);overflow-wrap:anywhere;line-height:1.4}
+.cash-balance dl{margin:0 0 20px}.cash-balance dl>div{display:flex;justify-content:space-between;gap:15px;padding:13px 0;border-bottom:1px solid #edf0e6;font-size:12px}.cash-balance dt{color:#8a977e}.cash-balance dd{margin:0;color:#31553b;font-weight:600;text-align:right}
+@media(max-width:600px){.zakat-type-switch{width:100%;flex-wrap:nowrap}.bo .zakat-type-switch button{flex:1;padding:10px 8px;font-size:12px}.zakat-type-switch button small{display:block;margin-left:0}.cash-stats strong{font-size:19px}.cash-balance dl>div{flex-wrap:wrap}.cash-balance dd{overflow-wrap:anywhere}.delivery-stat.is-cash strong{font-size:25px;overflow-wrap:anywhere}}

@@ -1,0 +1,16 @@
+# Runtime configuration is supplied through Vercel Environment Variables.
+.env*
+.git/
+.vercel/
+node_modules/
+.next/
+.test-tools/
+.agents/
+.codex/
+.aws/
+coverage/
+*.log
+*.tsbuildinfo
+scripts/test-*
+scripts/audit-*
+supabase/bootstrap-owner.sql

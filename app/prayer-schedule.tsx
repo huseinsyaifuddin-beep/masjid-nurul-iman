@@ -1,6 +1,8 @@
 "use client";
+import { usePageCopy } from "./cms/page-copy";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 const prayerNames = ["Subuh", "Zuhur", "Asar", "Magrib", "Isya"] as const;
 const prayerIcons = ["☼", "☀", "◉", "◔", "☾"];
@@ -19,6 +21,7 @@ function jakartaNow(date: Date) {
 }
 
 export default function PrayerSchedule() {
+  const copy=usePageCopy("/");
   const [now, setNow] = useState<Date | null>(null);
   const [times, setTimes] = useState<PrayerTimes | null>(null);
   const [loadedDate, setLoadedDate] = useState("");
@@ -55,8 +58,8 @@ export default function PrayerSchedule() {
   return (
     <div className="prayer-card">
       <div className="prayer-heading">
-        <div className="prayer-title"><span className="prayer-mark">◷</span><div><h2>Jadwal salat</h2><p>Awali hari dengan mengingat-Nya</p></div></div>
-        <div className="prayer-meta"><span>⌖ &nbsp; Ambulu, Jember · WIB (UTC+7)</span><span className="meta-divider" /><span><time>{nowParts ? `${nowParts.clock} WIB` : "--:--:-- WIB"}</time> &nbsp; · &nbsp; {date}</span></div>
+        <div className="prayer-title"><span className="prayer-mark">◷</span><div><h2 data-cms-bindings={"[{\"path\":\"pageCopy./.text_home_prayer_1\",\"kind\":\"text\"}]"}>{copy["text_home_prayer_1"]}</h2><p data-cms-bindings={"[{\"path\":\"pageCopy./.text_home_prayer_2\",\"kind\":\"text\"}]"}>{copy["text_home_prayer_2"]}</p></div></div>
+        <div className="prayer-meta"><span data-cms-bindings={"[{\"path\":\"pageCopy./.text_home_prayer_3\",\"kind\":\"text\"}]"}>{copy["text_home_prayer_3"]}</span><span className="meta-divider" /><span data-cms-bindings={"[{\"path\":\"pageCopy./.text_home_prayer_4\",\"kind\":\"text\"}]"}><time>{nowParts ? `${nowParts.clock} WIB` : "--:--:-- WIB"}</time><span className="prayer-date-separator">{copy["text_home_prayer_4"]}</span>{date}</span></div>
       </div>
       <div className="prayer-times">
         {prayerNames.map((name, index) => (
@@ -64,9 +67,9 @@ export default function PrayerSchedule() {
             <span className="prayer-glyph">{prayerIcons[index]}</span><span className="prayer-name">{name}</span><strong>{times ? times[name].replace(":", ".") : "--.--"}</strong>
           </div>
         ))}
-        <a className="all-times" href="#kontak">Jadwal lengkap <span>↗</span></a>
+        <Link className="all-times" href={copy["href_home_prayer_5"]} data-cms-bindings={"[{\"path\":\"pageCopy./.href_home_prayer_5\",\"kind\":\"href\"},{\"path\":\"pageCopy./.text_home_prayer_6\",\"kind\":\"text\"}]"}>{copy["text_home_prayer_6"]}<span>↗</span></Link>
       </div>
-      <p className="prayer-footnote">{error ? "Jadwal belum tersedia. Periksa koneksi internet." : "Jadwal Kemenag RI · Wilayah Ambulu, Jember · Konfirmasi dengan pengumuman masjid."}</p>
+      <p className={`prayer-footnote${error ? " is-error" : ""}`} data-cms-bindings={JSON.stringify([{path:"pageCopy./.text_home_prayer_footnote",kind:"text"}])}>{error ? "Jadwal belum tersedia. Periksa koneksi internet." : copy["text_home_prayer_footnote"]}</p>
     </div>
   );
 }

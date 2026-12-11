@@ -9,13 +9,15 @@ export async function GET(request: Request) {
   }
 
   const params = new URLSearchParams({
-    address: "Dusun Tutul, Desa Tegalsari, Ambulu, Jember, Indonesia",
+    latitude: "-8.3398929",
+    longitude: "113.6028503",
     method: "20",
+    school: "0",
     timezonestring: "Asia/Jakarta",
   });
 
   try {
-    const response = await fetch(`${PRAYER_API}/timingsByAddress/${date}?${params}`, {
+    const response = await fetch(`${PRAYER_API}/timings/${date}?${params}`, {
       next: { revalidate: 60 * 60 * 12 },
     });
 

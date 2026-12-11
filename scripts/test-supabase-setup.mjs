@@ -1,0 +1,41 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {connectionSettings,checkConnection} from './check-supabase.mjs';
+const valid={NEXT_PUBLIC_SUPABASE_URL:'https://example-project.supabase.co',NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_valid',SUPABASE_SECRET_KEY:'sb_secret_valid'};
+let count=0;function check(label,fn){fn();count++;console.log('PASS',label);}
+check('Empty configuration remains unconfigured',()=>assert.ok(connectionSettings({}).error));
+check('Example values rejected',()=>assert.ok(connectionSettings({...valid,NEXT_PUBLIC_SUPABASE_URL:'https://YOUR_PROJECT.supabase.co'}).error));
+check('Database connection string rejected',()=>assert.ok(connectionSettings({...valid,NEXT_PUBLIC_SUPABASE_URL:'postgresql://user:password@localhost/postgres'}).error));
+check('Secret key cannot be exposed as public key',()=>assert.ok(connectionSettings({...valid,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:'sb_secret_private'}).error));
+const jwt=role=>'eyJhbGciOiJIUzI1NiJ9.'+Buffer.from(JSON.stringify({role})).toString('base64url')+'.signature';
+check('Legacy service-role key also rejected in public setting',()=>assert.ok(connectionSettings({...valid,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:jwt('service_role')}).error));
+check('Legacy anon key supported',()=>assert.equal(connectionSettings({...valid,NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:jwt('anon')}).error,undefined));
+let writes=0;
+const query={select(){return this;},eq(){return this;},limit(){return this;},maybeSingle:async()=>({data:{id:'main',revision:0}}),then(resolve){resolve({count:1,error:null});}};
+const fake={from:()=>query,rpc:async name=>({data:['aid_periods_ready','aid_cash_ready'].includes(name)?true:name==='aid_delivery_ready'?false:{delivered:0},error:null}),auth:{admin:{listUsers:async()=>({data:{users:[]},error:null})}},storage:{getBucket:async name=>({data:{public:name==='cms-media'},error:null})},insert:()=>writes++};
+const healthy=await checkConnection(valid,()=>fake);check('Healthy configuration verified with read-only requests',()=>{assert.equal(healthy.ready,true);assert.equal(writes,0);assert.ok(!JSON.stringify(healthy).includes('sb_secret'));});
+const missing=await checkConnection({...valid,SUPABASE_SECRET_KEY:''},()=>fake);check('Server account management cannot be reported ready without its key',()=>assert.equal(missing.ready,false));
+for(const [code,expected]of [['42501','fix-service-role-access.sql'],['42P01','setup-all.sql'],['42703','backoffice-v2.sql']]){
+ const denied={...query,then(resolve){resolve({count:null,error:{code}});}};
+ const result=await checkConnection(valid,()=>({...fake,from:name=>name==='cms_admins'?denied:query}));
+ check(`Role diagnostic distinguishes ${code}`,()=>{assert.equal(result.ready,false);assert.ok(result.checks.some(c=>!c.ok&&c.message.includes(expected)));});
+}
+const noOwners={...query,then(resolve){resolve({count:0,error:null});}};
+const unbootstrapped=await checkConnection(valid,()=>({...fake,from:name=>name==='cms_admins'?noOwners:query}));
+check('An empty membership table asks for owner bootstrap, not a missing table',()=>assert.ok(unbootstrapped.checks.some(c=>!c.ok&&c.message.includes('bootstrap-owner.sql'))));
+const {PGlite}=await import('../.test-tools/node_modules/@electric-sql/pglite/dist/index.js');const db=new PGlite();
+await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema storage;
+create table auth.users(id uuid primary key,email text);
+create function auth.uid() returns uuid language sql stable as $$select null::uuid$$;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);
+create function storage.foldername(text) returns text[] language sql immutable as $$select string_to_array($1,'/')$$;`);
+const sql=fs.readFileSync('supabase/setup-all.sql','utf8');await db.exec(sql);await db.exec(sql);check('Combined setup script is valid and idempotent',()=>assert.ok(true));
+await db.exec('revoke all on public.cms_admins from service_role');
+const repair=fs.readFileSync('supabase/fix-service-role-access.sql','utf8');await db.exec(repair);await db.exec(repair);
+const grants=await db.query("select has_table_privilege('service_role','public.cms_admins','SELECT') as read,has_table_privilege('service_role','public.cms_admins','INSERT') as create,has_table_privilege('service_role','public.cms_admins','UPDATE') as edit,has_table_privilege('service_role','public.cms_admins','DELETE') as remove,has_table_privilege('anon','public.cms_admins','SELECT') as public_read,has_table_privilege('authenticated','public.cms_admins','UPDATE') as member_edit");
+check('Grant repair restores server permissions without exposing memberships or member writes',()=>assert.deepEqual(grants.rows[0],{read:true,create:true,edit:true,remove:false,public_read:false,member_edit:false}));
+const owner=fs.readFileSync('supabase/bootstrap-owner.sql','utf8');await assert.rejects(()=>db.exec(owner));const empty=await db.query('select count(*)::int as count from public.cms_admins');check('Bootstrap refuses an unchanged placeholder',()=>assert.equal(empty.rows[0].count,0));
+await db.exec("insert into auth.users(id,email) values('00000000-0000-4000-8000-000000000001','owner@example.test')");const bootstrap=owner.replace("'GANTI_EMAIL_PEMILIK'","'owner@example.test'");await db.exec(bootstrap);await db.exec(bootstrap);
+const result=await db.query('select role,active,email from public.cms_admins'),authCount=await db.query('select count(*)::int as count from auth.users');check('Bootstrap promotes the existing owner without creating Auth users',()=>{assert.deepEqual(result.rows,[{role:'super_admin',active:true,email:'owner@example.test'}]);assert.equal(authCount.rows[0].count,1);});await db.close();
+console.log(`\n${count} Supabase setup checks passed.`);

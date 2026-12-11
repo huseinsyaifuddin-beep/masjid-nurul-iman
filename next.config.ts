@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  outputFileTracingIncludes: {
+    "/api/backoffice/periods/setup": ["./supabase/setup-all.sql"],
+    "/api/backoffice/delivery/setup": ["./supabase/member-delivery-access.sql"],
+    "/api/backoffice/zakat-import/setup": ["./supabase/zakat-recipient-import.sql", "./supabase/qurban-management.sql"],
+  },
   turbopack: {
     rules: {
       "*.css": {
